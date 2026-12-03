@@ -100,10 +100,34 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.key_vault_certificates : (
+        v.certificate_policy == null || (v.certificate_policy.key_properties.curve == null || (contains(["P-256", "P-256K", "P-384", "P-521"], v.certificate_policy.key_properties.curve)))
+      )
+    ])
+    error_message = "must be one of: P-256, P-256K, P-384, P-521"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.key_vault_certificates : (
         v.certificate_policy == null || (v.certificate_policy.key_properties.key_size == null || (contains([256, 384, 521, 2048, 3072, 4096], v.certificate_policy.key_properties.key_size)))
       )
     ])
     error_message = "must be one of: 256, 384, 521, 2048, 3072, 4096"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.key_vault_certificates : (
+        v.certificate_policy == null || (contains(["EC", "EC-HSM", "RSA", "RSA-HSM", "oct"], v.certificate_policy.key_properties.key_type))
+      )
+    ])
+    error_message = "must be one of: EC, EC-HSM, RSA, RSA-HSM, oct"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.key_vault_certificates : (
+        v.certificate_policy == null || (v.certificate_policy.lifetime_action == null || alltrue([for item in v.certificate_policy.lifetime_action : (contains(["AutoRenew", "EmailContacts"], item.action.action_type))]))
+      )
+    ])
+    error_message = "must be one of: AutoRenew, EmailContacts"
   }
   validation {
     condition = alltrue([
@@ -116,11 +140,19 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.key_vault_certificates : (
+        v.certificate_policy == null || (v.certificate_policy.x509_certificate_properties == null || (alltrue([for x in v.certificate_policy.x509_certificate_properties.key_usage : contains(["cRLSign", "dataEncipherment", "decipherOnly", "digitalSignature", "encipherOnly", "keyAgreement", "keyCertSign", "keyEncipherment", "nonRepudiation"], x)])))
+      )
+    ])
+    error_message = "must be one of: cRLSign, dataEncipherment, decipherOnly, digitalSignature, encipherOnly, keyAgreement, keyCertSign, keyEncipherment, nonRepudiation"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.key_vault_certificates : (
         v.tags == null || (length(v.tags) <= 50)
       )
     ])
     error_message = "[from tags.Validate: invalid when len(value) > 50]"
   }
-  # Note: 11 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  # Note: 7 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
